@@ -160,10 +160,27 @@ private fun RusspeedScreen() {
                             message = "Сначала импортируйте WireGuard .conf профиль от вашего VPN-сервера."
                         } else {
                             val permissionIntent = VpnService.prepare(context)
-                            if (permissionIntent != null) vpnPermissionLauncher.launch(permissionIntent)
-                            else vpnPermissionLauncher.launch(Intent().also {
-                                it.putExtra("already_authorized", true)
-                            })
+                            if (permissionIntent != null) {
+                                vpnPermissionLauncher.launch(permissionIntent)
+                            } else {
+                                scope.launch {
+                                    busy = true
+                                    message = "Подключаем защищённый туннель…"
+                                    val result = withContext(Dispatchers.IO) {
+                                        runCatching {
+                                            val cfg = parseSelectiveConfig(configText)
+                                            backend.setState(tunnel, Tunnel.State.UP, cfg)
+                                        }
+                                    }
+                                    connected = result.isSuccess
+                                    message = if (result.isSuccess) {
+                                        "Туннель включён. Через него направлены только YouTube и Discord."
+                                    } else {
+                                        "Не удалось подключиться: ${result.exceptionOrNull()?.message ?: "проверьте профиль и сервер"}"
+                                    }
+                                    busy = false
+                                }
+                            }
                         }
                     },
                     enabled = !busy && !connected,
