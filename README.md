@@ -1,26 +1,38 @@
 # RUSSPEED
 
-Android app for checking YouTube/Discord connectivity and routing only those two Android apps through a user-supplied WireGuard tunnel.
+Android app for checking YouTube/Discord connectivity and routing only those two Android apps through a WireGuard tunnel.
 
-## Version 0.2.0
-- Dark Russian-language interface.
+## Android app
+- Russian dark interface.
 - HTTPS reachability and response-time checks for YouTube and Discord.
-- WireGuard tunnel backend (official embeddable Android tunnel library).
+- WireGuard tunnel backend.
 - Import a WireGuard client profile (.conf).
-- Adds Android `IncludedApplications` for:
-  - `com.google.android.youtube`
-  - `com.discord`
+- Android per-app routing selects `com.google.android.youtube` and `com.discord`.
 - Other Android apps are excluded from this VPN tunnel.
-- Imported profile is stored in the app's private internal storage.
+- Profile is stored in app-private storage.
 - APK is built and published by GitHub Actions.
 
-## Server requirement
-RUSSPEED does not include a VPN server, paid subscription, or free traffic. To connect, the user must import a valid WireGuard client profile from a VPN server they are authorized to use. The profile must include a default route (`0.0.0.0/0` or `::/0`). Performance and service availability depend on that server and the user's network; the app cannot promise lower latency or bypass every network restriction.
+## Own server (Ubuntu VPS)
+A starter installer is available at `server/setup-russpeed.sh`. It installs WireGuard on a fresh Ubuntu VPS, creates server/client keys, configures IPv4 forwarding/NAT, starts the service, and writes the client profile to `/root/russpeed-client.conf`.
+
+Run it only on a fresh VPS you administer:
+```bash
+sudo bash setup-russpeed.sh
+```
+Download the generated client profile over a secure SSH connection and import it into RUSSPEED. Do not upload the profile or its private key to GitHub, chats, or public storage. Allow inbound UDP 51820 both in the VPS provider firewall and on the server if applicable.
+
+The installer does not purchase or provision a VPS. You must have a server with a public IPv4 address and permission to administer it. A nearby server with a good route to the relevant services may reduce latency, but no speed or availability is guaranteed. Choose a provider and location that comply with local law and its terms.
+
+## Limitations
+- The starter server setup configures IPv4. IPv6 routing is not configured in this first server script.
+- This is a single-client starter configuration, not a production multi-user VPN service.
+- A VPN cannot guarantee access to a service blocked by the destination, network, or provider.
+- Performance depends on VPS location, CPU/network capacity, peering, and the user's access network.
 
 ## Privacy and safety
-- The WireGuard profile is kept in app-private storage and is not committed to this repository.
-- Do not share the .conf profile: it contains private cryptographic key material.
-- Only YouTube and Discord are selected for the tunnel; Android's VPN permission dialog is shown before connection.
+- Never share your WireGuard `.conf` file: it contains private cryptographic key material.
+- Keep server private keys only on the server.
+- Do not commit generated keys, profiles, or credentials to this repository.
 
 ## Build
 GitHub Actions runs on pushes to `main` and publishes the debug APK as a GitHub Release asset.
